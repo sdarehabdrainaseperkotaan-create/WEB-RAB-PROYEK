@@ -1,0 +1,163 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RAB Konsultan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;font:13px Inter,Arial,sans-serif;background:#F4F6FA;color:#1B2336;min-height:100vh}
+nav{width:220px;background:#14213D;color:#C9D3E6;padding:18px 12px;flex:none}nav b{display:block;color:#fff;font-size:17px;padding:0 8px 14px}
+nav a{display:block;padding:9px 10px;border-radius:6px;cursor:pointer}nav a.on{background:#0F766E;color:#fff;font-weight:600}
+main{flex:1;padding:22px 26px;min-width:0}h1{margin:0;font-size:21px;color:#14213D}.top{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.top .sp{flex:1}
+.pill{background:#E3EEF0;color:#0B5A54;border-radius:99px;padding:6px 12px;font-size:12px}.err{background:#FDE8E8;color:#9B1C1C}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:8px;overflow:clip;margin-bottom:12px}
+th{background:#EEF1F7;color:#3B4A66;text-align:left;padding:8px 10px}td{padding:6px 10px;border-top:1px solid #E8ECF3}.r{text-align:right}
+button,select,input{font:inherit;border:1px solid #C5CDDD;border-radius:6px;padding:7px 10px;background:#fff;min-height:34px}button{cursor:pointer;font-weight:600;color:#14213D}
+button.p{background:#0F766E;color:#fff;border-color:#0F766E}button.x{border:0;background:none;color:#B42318;padding:4px 6px}button.l{border:0;background:none;color:#0F766E;padding:4px 6px}
+td input{width:90px;text-align:right;padding:4px 6px;min-height:28px}td input.w{width:100%;text-align:left}
+.cards{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.cd{flex:1;min-width:150px;background:#fff;border:1px solid #E1E6F0;border-radius:8px;padding:12px 14px}.cd i{display:block;font-style:normal;color:#55627D;font-size:12px}.cd b{font-size:19px}
+.ov{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px}.ov form{background:#fff;border-radius:10px;padding:18px;width:520px;max-width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.ov label{display:flex;flex-direction:column;gap:3px;color:#55627D;font-size:12px}.kr{display:flex;gap:6px}.kr select{flex:1}.kr input{width:100px}
+@media(max-width:800px){body{flex-direction:column}nav{width:auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px}nav b{width:100%;padding:0 6px}main{padding:14px}}
+@media print{nav,.top button,.pill{display:none}}
+</style></head><body><nav id="n"></nav><main id="m"></main><div id="md"></div>
+<script>
+const num=v=>parseFloat(v)||0,one=v=>v===''||v==null?1:num(v),uid=()=>'a'+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID'),nf=(n,d=2)=>(+n).toLocaleString('id-ID',{maximumFractionDigits:d});
+const API=()=>localStorage.api||'',TOK=()=>localStorage.tok||'';
+window.onerror=(m)=>{alert('Terjadi kesalahan: '+m)};window.onunhandledrejection=e=>alert('Terjadi kesalahan: '+(e.reason&&e.reason.message||e.reason));
+const S={L:null,P:null,pid:null,sc:'P',v:'proyek',it:null,q:'',st:'',bad:0};
+const GS=(sc,s,id)=>S[sc][s].find(x=>x.id==id),G=(s,id)=>GS('P',s,id);
+const KO=a=>{try{return JSON.parse(a.komp||'[]')}catch(e){return[]}};
+const an=(a,sc='P')=>KO(a).reduce((r,c)=>{const h=GS(sc,'Harga',c.h)||{},v=num(c.k)*num(h.harga);h.jenis=='UPAH'?r.u+=v:r.b+=v;return r},{b:0,u:0});
+const vol=it=>{const b=S.P.Backup.filter(x=>x.item==it.id);return b.length?b.reduce((s,x)=>s+one(x.n)*one(x.p)*one(x.l)*one(x.t),0):num(it.vol)};
+const ic=it=>{const a=G('Ahsp',it.ahsp),p=a?an(a):{b:0,u:0},v=vol(it);return{v,hs:p.b+p.u,b:p.b*v,u:p.u*v}};
+const items=()=>S.P?S.P.Item.filter(x=>x.proyek==S.pid).sort((a,b)=>num(a.urut)-num(b.urut)):[];
+const curP=()=>S.L&&S.L.Proyek.find(x=>x.id==S.pid);
+const SID=sc=>sc=='P'?((curP()||{}).sid||''):'';
+function seed(){
+ const h=(nama,jenis,satuan,harga)=>({id:uid(),nama,jenis,satuan,harga}),H=[h('Semen Portland','BAHAN','kg',1576),h('Pasir Cor/Beton','BAHAN','m3',381400),h('Kerikil','BAHAN','m3',433400),h('Air','BAHAN','liter',0),h('Besi Beton','BAHAN','kg',18544),h('Kawat Beton','BAHAN','kg',43000),h('Pekerja','UPAH','OH',130000),h('Tukang','UPAH','OH',148000),h('Kepala Tukang','UPAH','OH',170000),h('Mandor','UPAH','OH',170000)];
+ const k=(...a)=>JSON.stringify(a.map(([n,q])=>({h:H.find(x=>x.nama==n).id,k:q}))),A=(kode,nama,satuan,sumber,komp)=>({id:uid(),kode,nama,satuan,sumber,komp});
+ const AH=[A('II.1','Galian tanah manual','m3','AHSP Cipta Karya 1.2.1.1.1',k(['Pekerja',.75],['Mandor',.038])),
+  A('III.2',"Beton fc'15",'m3','SE 47/2026 A.1.03.1b.1',k(['Semen Portland',306],['Pasir Cor/Beton',832/1400],['Kerikil',1009/1800],['Air',202],['Pekerja',1.65],['Tukang',.275],['Kepala Tukang',.0275],['Mandor',.165])),
+  A('III.3','Pembesian','kg','AHSP Cipta Karya 2.2.1.1.1',k(['Besi Beton',1.02],['Kawat Beton',.015],['Pekerja',.007],['Tukang',.007],['Kepala Tukang',.0007],['Mandor',.0007]))];
+ const id=uid(),P={id,nama:'Rehabilitasi Drainase Jl. Pertanian II RT. 10',jenis:'Drainase',lokasi:'Kel. Purnama, Dumai',ppn:11,sid:id};
+ const I=(i,a,vol)=>({id:uid(),proyek:id,kode:AH[a].kode,uraian:AH[a].nama,satuan:AH[a].satuan,ahsp:AH[a].id,vol,urut:i}),It=[I(1,0,''),I(2,1,''),I(3,2,707.77)];
+ const bk=(i,u,n,p,l,t)=>({id:uid(),item:It[i].id,uraian:u,n,p,l,t});
+ const cp=x=>JSON.parse(JSON.stringify(x));
+ return{L:{Proyek:[P],Harga:H,Ahsp:AH},P:{[id]:{Harga:cp(H),Ahsp:cp(AH),Item:It,Backup:[bk(0,'Galian saluran',1,77,.6,.15),bk(1,'Tapak',1,77,.6,.1),bk(1,'Dinding (2 sisi)',2,77,.1,.5)]}}};
+}
+const BAD='Apps Script tidak mengirim data yang benar. Di editor Apps Script jalankan fungsi "izin" sekali (setujui izin Drive), lalu Deploy > Manage deployments > New version. ';
+const js=async r=>{const t=await r.text();try{return JSON.parse(t)}catch(e){return{err:BAD+'('+t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,120)+')'}}};
+const busy=t=>document.getElementById('md').innerHTML=t?`<div class="ov"><div style="background:#fff;padding:22px 28px;border-radius:10px;font-weight:600">${t}</div></div>`:'';
+const post=b=>fetch(API(),{method:'POST',body:JSON.stringify({...b,t:TOK()})}).then(js).catch(e=>({err:'Tidak bisa menghubungi Apps Script: '+e}));
+const fetchD=async sid=>{const r=await js(await fetch(API()+'?t='+encodeURIComponent(TOK())+'&sid='+(sid||'')));if(r.err)throw r.err;return r};
+const LS=()=>JSON.parse(localStorage.d||'null');
+const keep=()=>{if(API())return;const x=LS()||{L:null,P:{}};x.L=S.L;if(S.pid&&S.P)x.P[S.pid]=S.P;localStorage.d=JSON.stringify(x)};
+function st(t,bad){S.st=t;S.bad=bad?1:0;const e=document.getElementById('pl');if(e){e.textContent=t;e.className='pill'+(bad?' err':'')}}
+async function openP(pid){
+ const p=S.L.Proyek.find(x=>x.id==pid);S.pid=pid;S.P=null;
+ if(!p)return;
+ if(API()){try{if(!p.sid)throw 'proyek ini belum punya sheet (data lama)';S.P=Object.assign({Harga:[],Ahsp:[],Item:[],Backup:[]},await fetchD(p.sid))}catch(e){st('Gagal membuka sheet proyek: '+e,1);S.P={Harga:[],Ahsp:[],Item:[],Backup:[]}}}
+ else{const x=LS();S.P=(x&&x.P[pid])||{Harga:[],Ahsp:[],Item:[],Backup:[]}}
+}
+async function load(){
+ let L=null;
+ if(API()){try{L=await fetchD('');st('Tersinkron ke Google Sheets')}catch(e){st('Gagal memuat dari Sheets: '+e,1)}}
+ else st('Mode lokal (data di browser ini)');
+ if(!L&&!API()){const x=LS()||seed();L=x.L;if(!LS())localStorage.d=JSON.stringify(x)}
+ if(!L)L={Proyek:[],Harga:[],Ahsp:[]};
+ S.L=L;if(!S.L.Proyek.find(x=>x.id==S.pid))S.pid=(L.Proyek[0]||{}).id;
+ if(S.pid)await openP(S.pid);render();
+}
+async function put(sc,sh,row){
+ if(API()){busy('Menyimpan...');const r=await post({op:'put',sheet:sh,sid:SID(sc),row});busy('');if(r.err){alert(r.err=='konflik'?'Data sudah diubah orang lain. Data dimuat ulang, ulangi perubahan Anda.':r.err);return load()}row.ver=r.ver}
+ const l=S[sc][sh],i=l.findIndex(x=>x.id==row.id);i<0?l.push(row):l[i]=row;keep();render();
+}
+async function del(sc,sh,id){
+ if(sh=='Proyek'){const p=GS('L','Proyek',id);if(API()&&p&&p.sid)await post({op:'trash',sid:p.sid});else{const x=LS();if(x){delete x.P[id];localStorage.d=JSON.stringify(x)}}}
+ if(sh=='Item')for(const k of S.P.Backup.filter(x=>x.item==id))await del('P','Backup',k.id);
+ if(API()&&sh!='Proyek'||API()&&sh=='Proyek'){const r=await post({op:'del',sheet:sh,sid:SID(sc),row:{id}});if(r.err)return alert(r.err)}
+ S[sc][sh]=S[sc][sh].filter(x=>x.id!=id);
+ if(sh=='Proyek'&&id==S.pid){S.pid=(S.L.Proyek[0]||{}).id;S.P=null;if(S.pid)await openP(S.pid)}
+ keep();
+}
+async function newProj(row){
+ const snap=JSON.parse(JSON.stringify({Harga:S.L.Harga,Ahsp:S.L.Ahsp}));
+ if(API()){busy('Membuat sheet proyek di Google Drive, tunggu sekitar 10 detik...');const r=await post({op:'newproj',nama:row.nama,data:snap});busy('');if(r.err)return alert('Proyek belum tersimpan: '+r.err);row.sid=r.sid}
+ else{row.sid=row.id;const x=LS()||{L:S.L,P:{}};x.P[row.id]={...snap,Item:[],Backup:[]};localStorage.d=JSON.stringify(x)}
+ await put('L','Proyek',row);await openP(row.id);S.v='item';render();
+}
+function importAhsp(a){
+ const m={},hs=KO(a).map(c=>{const sh=GS('L','Harga',c.h)||{};let t=S.P.Harga.find(x=>x.nama==sh.nama&&x.satuan==sh.satuan);return{c,sh,t}});
+ return(async()=>{
+  for(const o of hs){if(!o.t){o.t={...o.sh,id:uid(),ver:0};await put('P','Harga',o.t)}m[o.c.h]=o.t.id}
+  let b=S.P.Ahsp.find(x=>x.kode==a.kode&&x.nama==a.nama);
+  if(!b){b={...a,id:uid(),ver:0,komp:JSON.stringify(KO(a).map(c=>({h:m[c.h],k:c.k})))};await put('P','Ahsp',b)}
+  return b})();
+}
+const FLD={Proyek:[['nama','Nama proyek'],['jenis','Jenis','Drainase,Rumah,Jalan,Turap,Lainnya'],['lokasi','Lokasi'],['ppn','PPN (%)']],Harga:[['nama','Nama'],['jenis','Jenis','BAHAN,UPAH'],['satuan','Satuan'],['harga','Harga satuan']],Ahsp:[['kode','Kode'],['nama','Uraian'],['satuan','Satuan'],['sumber','Sumber (SNI/Permen/SE)']],Item:[['kode','Kode'],['uraian','Uraian'],['satuan','Satuan'],['vol','Volume manual (dipakai bila tanpa backup)']]};
+const SC={Proyek:'L',Item:'P',Backup:'P'};
+const sel=(o,v)=>o.map(x=>`<option value="${esc(x[0])}"${x[0]==v?' selected':''}>${esc(x[1])}</option>`).join('');
+function krow(c,sc){return`<div class="kr"><select>${sel(S[sc].Harga.map(h=>[h.id,h.nama+' ('+h.satuan+')']),c.h)}</select><input value="${esc(c.k)}" placeholder="koef"><button type="button" class="x" data-a="krm">×</button></div>`}
+function modal(sh,row,pick,sc){
+ sc=SC[sh]||sc||S.sc;const nw=!row;row=row||{id:uid()};let h=`<form data-sh="${sh}" data-sc="${sc}" data-id="${row.id}" data-nw="${nw?1:0}"><b style="font-size:16px">${nw?'Tambah':'Ubah'} ${sh=='Ahsp'?'analisa':sh=='Item'?'item pekerjaan':sh=='Harga'?'bahan/upah':'proyek'}</b>`;
+ if(pick&&nw&&!S.L.Ahsp.length){alert('Pustaka induk masih kosong. Isi dulu di menu Analisa (tab Pustaka induk), atau klik "Isi pustaka contoh" di Pengaturan.');return}
+ if(pick&&nw)h+=`<label>Ambil dari Pustaka AHSP (disalin ke proyek ini)<select name="pick">${sel(S.L.Ahsp.map(a=>[a.id,a.kode+' '+a.nama]),'')}</select></label>`;
+ else{for(const[f,l,o]of FLD[sh])h+=`<label>${l}${o?`<select name="${f}">${sel(o.split(',').map(x=>[x,x]),row[f])}</select>`:`<input name="${f}" value="${esc(row[f])}">`}</label>`;
+ if(sh=='Ahsp')h+=`<div style="color:#55627D;font-size:12px">Komponen dan koefisien</div><div id="ko">${KO(row).map(c=>krow(c,sc)).join('')}</div><button type="button" data-a="kra" data-c="${sc}">+ Komponen</button>`}
+ document.getElementById('md').innerHTML=`<div class="ov">${h}<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-a="tutup">Batal</button><button class="p">Simpan</button></div></form></div>`;
+}
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,sh=f.dataset.sh,sc=f.dataset.sc,nw=f.dataset.nw=='1',old=nw?{}:GS(sc,sh,f.dataset.id),row={...old,id:f.dataset.id};
+ document.getElementById('md').innerHTML='';
+ if(f.pick){const a=GS('L','Ahsp',f.pick.value);if(!a)return alert('Pilih analisa dulu.');const b=await importAhsp(a);Object.assign(row,{proyek:S.pid,kode:b.kode,uraian:b.nama,satuan:b.satuan,ahsp:b.id,vol:'',urut:items().length+1})}
+ else{for(const[k]of FLD[sh])row[k]=f.elements[k].value;if(sh=='Proyek')row.ppn=num(row.ppn);if(sh=='Harga')row.harga=num(row.harga)}
+ if(sh=='Ahsp')row.komp=JSON.stringify([...f.querySelectorAll('.kr')].map(r=>({h:r.querySelector('select').value,k:num(r.querySelector('input').value)})));
+ if(sh=='Item'&&nw&&!f.pick)Object.assign(row,{proyek:S.pid,urut:items().length+1});
+ if(sh=='Proyek'&&nw)return newProj(row);
+ await put(sc,sh,row);
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i,sc=b.dataset.c||S.sc;
+ if(a=='v'){S.v=b.dataset.v;S.q='';return render()}
+ if(a=='sc'){S.sc=b.dataset.c;return render()}
+ if(a=='tutup')return document.getElementById('md').innerHTML='';
+ if(a=='kra')return document.getElementById('ko').insertAdjacentHTML('beforeend',krow({h:'',k:''},sc));
+ if(a=='krm')return b.parentElement.remove();
+ if(a=='buka'){await openP(i);S.v='item';return render()}
+ if(a=='new')return modal(b.dataset.s,null,b.dataset.p,sc);
+ if(a=='edit')return modal(b.dataset.s,GS(SC[b.dataset.s]||sc,b.dataset.s,i),0,sc);
+ if(a=='del'){if(confirm('Hapus data ini'+(b.dataset.s=='Proyek'?' beserta file sheet-nya (masuk Sampah Drive)':b.dataset.s=='Item'?' beserta backup-nya':'')+'?')){await del(SC[b.dataset.s]||sc,b.dataset.s,i);render()}return}
+ if(a=='dup'){const o=GS(sc,'Ahsp',i);return put(sc,'Ahsp',{...o,id:uid(),ver:0,kode:o.kode+'-salin'})}
+ if(a=='mv'){const l=items(),k=l.findIndex(x=>x.id==i),j=k+(+b.dataset.d);if(j<0||j>=l.length)return;const x=l[k],y=l[j],t=x.urut;x.urut=y.urut;y.urut=t;await put('P','Item',x);return put('P','Item',y)}
+ if(a=='nb'){const l=items(),k=l.findIndex(x=>x.id==S.it)+(+b.dataset.d);if(l[k]){S.it=l[k].id;render()}return}
+ if(a=='brow')return put('P','Backup',{id:uid(),item:S.it,uraian:'',n:1,p:'',l:'',t:''});
+ if(a=='csv'){const r=[['Kode','Uraian','Sat','Volume','Harga satuan','Jumlah']].concat(items().map(x=>{const c=ic(x);return[x.kode,x.uraian,x.satuan,c.v,c.hs,c.b+c.u]}));const u=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n')],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='RAB.csv';l.click()}
+ if(a=='print')print();
+ if(a=='simpan'){localStorage.api=document.getElementById('api').value.trim();localStorage.tok=document.getElementById('tok').value;await load()}
+ if(a=='isi'){const x=seed().L;for(const k of['Harga','Ahsp'])for(const r of x[k])if(!S.L[k].some(y=>y.nama==r.nama&&y.kode==r.kode))await put('L',k,r);S.v='harga';S.sc='L';return render()}
+ if(a=='reset'&&confirm('Ganti semua data di browser ini dengan contoh?')){localStorage.removeItem('d');localStorage.removeItem('api');S.pid=null;await load()}
+});
+document.addEventListener('change',async e=>{const t=e.target,id=t.dataset.id;if(!id||!S.P)return;const r=G('Backup',id);if(!r)return;r[t.dataset.f]=t.value;const n=document.activeElement,nid=n&&n.dataset&&n.dataset.id,nf2=n&&n.dataset&&n.dataset.f;await put('P','Backup',r);if(nid){const x=document.querySelector(`input[data-id="${nid}"][data-f="${nf2}"]`);if(x)x.focus()}});
+const T=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th${x[0]=='>'?' class="r"':''}>${esc(x.replace(/^>/,''))}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${h.length}" style="color:#7A869E">Belum ada data.</td></tr>`}</tbody></table>`;
+const act=(s,i,x='')=>`<button class="l" data-a="edit" data-s="${s}" data-i="${i}" data-c="${S.sc}">Ubah</button>${x}<button class="x" data-a="del" data-s="${s}" data-i="${i}" data-c="${S.sc}">Hapus</button>`;
+const noP=['','','<p>Buka atau buat proyek dulu di menu Proyek.</p>'];
+const scTab=()=>`<div style="margin-bottom:10px"><button class="${S.sc=='P'?'p':''}" data-a="sc" data-c="P">Proyek ini${curP()?': '+esc(curP().nama.slice(0,28)):''}</button> <button class="${S.sc=='L'?'p':''}" data-a="sc" data-c="L">Pustaka induk</button></div>`;
+const V={
+ proyek:()=>['Proyek','<button class="p" data-a="new" data-s="Proyek">+ Proyek Baru</button>',T(['Nama','Jenis','Lokasi','>PPN',''],S.L.Proyek.map(p=>`<tr${p.id==S.pid?' style="background:#F1F8F7"':''}><td><b>${esc(p.nama)}</b>${p.id==S.pid?' <span class="pill">terbuka</span>':''}</td><td>${esc(p.jenis)}</td><td>${esc(p.lokasi)}</td><td class="r">${num(p.ppn)}%</td><td class="r"><button class="l" data-a="buka" data-i="${p.id}">Buka</button>${act('Proyek',p.id)}</td></tr>`))+'<p style="color:#55627D">Proyek baru = 1 Google Sheet baru di Drive. Harga dan analisa disalin dari Pustaka induk, jadi proyek lama tidak berubah bila pustaka diperbarui.</p>'],
+ item:()=>{const p=curP();if(!p||!S.P)return['Susunan Pekerjaan',...noP.slice(1)];return['Susunan Pekerjaan',`<button data-a="new" data-s="Item">+ Item kosong</button><button class="p" data-a="new" data-s="Item" data-p="1">+ Dari Pustaka</button>`,`<p style="color:#55627D;margin-top:0">${esc(p.nama)}</p>`+T(['Kode','Uraian','Sat','>Volume','>Harga satuan','>Jumlah',''],items().map(x=>{const c=ic(x);return`<tr><td>${esc(x.kode)}</td><td>${esc(x.uraian)}</td><td>${esc(x.satuan)}</td><td class="r">${nf(c.v)}</td><td class="r">${rp(c.hs)}</td><td class="r">${rp(c.b+c.u)}</td><td class="r"><button class="l" data-a="mv" data-i="${x.id}" data-d="-1">↑</button><button class="l" data-a="mv" data-i="${x.id}" data-d="1">↓</button>${act('Item',x.id)}</td></tr>`}))]},
+ backup:()=>{const l=items();if(!S.P||!l.length)return['Backup Volume','','<p>Tambahkan item di Susunan Pekerjaan dulu.</p>'];if(!G('Item',S.it)||G('Item',S.it).proyek!=S.pid)S.it=l[0].id;const it=G('Item',S.it),bs=S.P.Backup.filter(x=>x.item==S.it),inp=(r,f,w)=>`<input${w?' class="w"':''} data-id="${r.id}" data-f="${f}" value="${esc(r[f])}">`;
+  return['Backup Volume',`<button data-a="nb" data-d="-1">&lt; Sebelumnya</button><button data-a="nb" data-d="1">Berikutnya &gt;</button>`,`<p style="margin-top:0"><b>${esc(it.kode)} ${esc(it.uraian)}</b> · kosong = dianggap 1 · tanpa baris backup, dipakai volume manual</p>`+T(['Uraian','>Jml','>Panjang','>Lebar','>Tinggi','>Volume',''],bs.map(r=>`<tr><td>${inp(r,'uraian',1)}</td><td class="r">${inp(r,'n')}</td><td class="r">${inp(r,'p')}</td><td class="r">${inp(r,'l')}</td><td class="r">${inp(r,'t')}</td><td class="r">${nf(one(r.n)*one(r.p)*one(r.l)*one(r.t),3)}</td><td><button class="x" data-a="del" data-s="Backup" data-i="${r.id}">×</button></td></tr>`))+`<button data-a="brow">+ Baris</button> <b style="margin-left:14px">Total volume: ${nf(vol(it),3)} ${esc(it.satuan)}</b>`]},
+ rab:()=>{if(!S.P)return['RAB & Rekap',...noP.slice(1)];const p=curP()||{},l=items().map(x=>({x,c:ic(x)})),b=l.reduce((s,r)=>s+r.c.b,0),u=l.reduce((s,r)=>s+r.c.u,0),pp=b*num(p.ppn)/100;
+  const cd=(a,v)=>`<div class="cd"><i>${a}</i><b>${v}</b></div>`;
+  return['RAB & Rekap','<button data-a="csv">Ekspor CSV</button><button class="p" data-a="print">Cetak / PDF</button>',`<p style="margin-top:0;color:#55627D">${esc(p.nama)}</p><div class="cards">${cd('Bahan',rp(b))}${cd('Upah',rp(u))}${cd('PPN bahan '+num(p.ppn)+'%',rp(pp))}${cd('Total',rp(b+u+pp))}</div>`+T(['Kode','Uraian','>Volume','Sat','>Bahan','>Upah','>Jumlah'],l.map(r=>`<tr><td>${esc(r.x.kode)}</td><td>${esc(r.x.uraian)}</td><td class="r">${nf(r.c.v)}</td><td>${esc(r.x.satuan)}</td><td class="r">${rp(r.c.b)}</td><td class="r">${rp(r.c.u)}</td><td class="r">${rp(r.c.b+r.c.u)}</td></tr>`))+'<p style="color:#55627D">Hitungan sederhana: tanpa pembulatan satuan beli dan faktor tambahan bahan seperti di versi Excel.</p>']},
+ ahsp:()=>{if(S.sc=='P'&&!S.P)return['Analisa (AHSP)',...noP.slice(1)];const q=S.q.toLowerCase(),l=S[S.sc].Ahsp.filter(a=>(a.kode+a.nama).toLowerCase().includes(q));return['Analisa (AHSP)',`<button class="p" data-a="new" data-s="Ahsp" data-c="${S.sc}">+ Analisa Baru</button>`,scTab()+`<input id="q" placeholder="Cari kode atau nama..." value="${esc(S.q)}" style="width:300px;margin-bottom:10px">`+T(['Kode','Uraian','Sat','Sumber','>Harga satuan',''],l.map(a=>`<tr><td>${esc(a.kode)}</td><td>${esc(a.nama)}</td><td>${esc(a.satuan)}</td><td>${esc(a.sumber)}</td><td class="r">${rp(an(a,S.sc).b+an(a,S.sc).u)}</td><td class="r">${act('Ahsp',a.id,`<button class="l" data-a="dup" data-i="${a.id}" data-c="${S.sc}">Duplikat</button>`)}</td></tr>`))]},
+ harga:()=>{if(S.sc=='P'&&!S.P)return['Bahan & Upah',...noP.slice(1)];return['Bahan & Upah',`<button class="p" data-a="new" data-s="Harga" data-c="${S.sc}">+ Tambah</button>`,scTab()+T(['Nama','Jenis','Sat','>Harga satuan',''],S[S.sc].Harga.map(h=>`<tr><td>${esc(h.nama)}</td><td>${esc(h.jenis)}</td><td>${esc(h.satuan)}</td><td class="r">${rp(h.harga)}</td><td class="r">${act('Harga',h.id)}</td></tr>`))]},
+ set:()=>['Pengaturan','',`<div style="background:#fff;padding:16px;border-radius:8px;max-width:560px;display:flex;flex-direction:column;gap:10px"><label>URL Web App Google Apps Script (kosong = mode lokal)<input id="api" value="${esc(API())}" style="width:100%"></label><label>Token<input id="tok" type="password" value="${esc(TOK())}" style="width:100%"></label><div><button class="p" data-a="simpan">Simpan dan muat</button> <button data-a="isi">Isi pustaka contoh</button> <button data-a="reset">Reset ke contoh</button></div></div>`]
+};
+const MN=[['proyek','Proyek'],['item','Susunan Pekerjaan'],['backup','Backup Volume'],['rab','RAB & Rekap'],['ahsp','Analisa (AHSP)'],['harga','Bahan & Upah'],['set','Pengaturan']];
+function render(){
+ if(!S.L)return;
+ document.getElementById('n').innerHTML='<b>RAB Konsultan</b>'+MN.map(([k,n])=>`<a class="${k==S.v?'on':''}" data-a="v" data-v="${k}">${n}</a>`).join('');
+ const[t,btn,body]=V[S.v]();document.getElementById('m').innerHTML=`<div class="top"><h1>${t}</h1><span class="sp"></span>${btn}<span id="pl" class="pill${S.bad?' err':''}">${esc(S.st)}</span></div>${body}`;
+ const q=document.getElementById('q');if(q)q.oninput=()=>{S.q=q.value;const p=q.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)};
+}
+load();
+</script></body></html>
